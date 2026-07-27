@@ -1,0 +1,6 @@
+{
+  "name": "DJ GO MUSIC",
+  "description": "Peşəkar DJ xidmətləri, Toy, Nişan, Xına, Ad Günü və Açıq Hava Party paketləri.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(service mysql *)",
+      "Bash(systemctl is-active *)",
+      "Bash(mysqladmin ping *)",
+      "Read(//etc/mysql/mysql.conf.d/**)",
+      "Bash(systemctl show *)"
+    ]
+  }
+}
