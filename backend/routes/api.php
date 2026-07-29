@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\EquipmentController;
+use App\Http\Controllers\Api\V1\PackageController;
 use App\Http\Controllers\Api\V1\PhotoController;
 use App\Http\Controllers\Api\V1\VideoController;
 use Illuminate\Http\Request;
@@ -37,4 +38,9 @@ Route::prefix('v1')->group(function () {
     Route::get('equipment/{equipment}', [EquipmentController::class, 'show']);
     Route::put('equipment/{equipment}', [EquipmentController::class, 'update']);
     Route::delete('equipment/{equipment}', [EquipmentController::class, 'destroy']);
+
+    // Read-only: packages are managed from the Filament admin panel, not
+    // through this public API, so only index/show are exposed here.
+    Route::get('packages', [PackageController::class, 'index']);
+    Route::get('packages/{package}', [PackageController::class, 'show']);
 });
