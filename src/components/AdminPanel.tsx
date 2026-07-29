@@ -43,6 +43,7 @@ import {
   PackageItem,
 } from '../types';
 import { PACKAGES_DATA, CONTACT_INFO } from '../data/mockData';
+import { useConfirmDialog } from '../hooks/useConfirmDialog';
 
 interface AdminPanelProps {
   onClose: () => void;
@@ -94,6 +95,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     logoutAdmin,
     resetAllData,
   } = useAppContext();
+
+  // Custom confirm()/alert() replacement — see src/hooks/useConfirmDialog.tsx
+  const { confirmDialog, notifyDialog, dialog: confirmModal } = useConfirmDialog();
 
   // Login PIN state
   const [pinInput, setPinInput] = useState('');
@@ -266,7 +270,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         message: '',
       });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Bron əlavə edilərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Bron əlavə edilərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -282,7 +289,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       setShowAddPhotoModal(false);
       setNewPhoto({ imageUrl: '', imageFile: null });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Şəkil əlavə edilərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Şəkil əlavə edilərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -303,7 +313,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       });
       setEditingPhoto(null);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Şəkil yenilənərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Şəkil yenilənərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -334,7 +347,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         thumbnailFile: null,
       });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Video əlavə edilərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Video əlavə edilərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -358,7 +374,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       });
       setEditingVideo(null);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Video yenilənərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Video yenilənərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -377,7 +396,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       setShowAddEquipmentModal(false);
       setNewEquipment({ name: '', imageUrl: '', imageFile: null });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Avadanlıq əlavə edilərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Avadanlıq əlavə edilərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -401,7 +423,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       });
       setEditingEquipment(null);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Avadanlıq yenilənərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Avadanlıq yenilənərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -439,7 +464,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       setShowAddPackageModal(false);
       setNewPackage(emptyPackageForm);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Paket əlavə edilərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Paket əlavə edilərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -468,7 +496,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       await updatePackage(editingPackage.id, packageFormToPayload(editPackageForm));
       setEditingPackage(null);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Paket yenilənərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Paket yenilənərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -489,7 +520,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         updatePackage(neighbor.id, { sortOrder: pkg.sortOrder ?? 0 }),
       ]);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Sıra dəyişdirilərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Sıra dəyişdirilərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -497,7 +531,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     try {
       await updatePackage(pkg.id, { popular: !pkg.popular });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Paket yenilənərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Paket yenilənərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -945,9 +982,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                               onChange={(e) =>
                                 updateBookingStatus(b.id, e.target.value as BookingRequest['status']).catch(
                                   (error) => {
-                                    alert(
-                                      error instanceof Error ? error.message : 'Bron statusu yenilənərkən xəta baş verdi.'
-                                    );
+                                    notifyDialog({
+                                      title: 'Xəta',
+                                      description:
+                                        error instanceof Error ? error.message : 'Bron statusu yenilənərkən xəta baş verdi.',
+                                    });
                                   }
                                 )
                               }
@@ -982,10 +1021,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
                           {/* Delete Button */}
                           <button
-                            onClick={() => {
-                              if (confirm(`${b.name} müraciətini silmək istədiyinizdən əminsiniz?`)) {
+                            onClick={async () => {
+                              const ok = await confirmDialog({
+                                title: 'Müraciəti Sil',
+                                description: `${b.name} müraciətini silmək istədiyinizdən əminsiniz?`,
+                              });
+                              if (ok) {
                                 deleteBooking(b.id).catch((error) => {
-                                  alert(error instanceof Error ? error.message : 'Bron silinərkən xəta baş verdi.');
+                                  notifyDialog({
+                                    title: 'Xəta',
+                                    description: error instanceof Error ? error.message : 'Bron silinərkən xəta baş verdi.',
+                                  });
                                 });
                               }
                             }}
@@ -1045,10 +1091,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                       </button>
 
                       <button
-                        onClick={() => {
-                          if (confirm('Bu şəkili silmək istəyirsiniz?')) {
+                        onClick={async () => {
+                          const ok = await confirmDialog({
+                            title: 'Şəkli Sil',
+                            description: 'Bu şəkili silmək istəyirsiniz?',
+                          });
+                          if (ok) {
                             deletePhoto(photo.id).catch((error) => {
-                              alert(error instanceof Error ? error.message : 'Şəkil silinərkən xəta baş verdi.');
+                              notifyDialog({
+                                title: 'Xəta',
+                                description: error instanceof Error ? error.message : 'Şəkil silinərkən xəta baş verdi.',
+                              });
                             });
                           }
                         }}
@@ -1106,10 +1159,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                       </button>
 
                       <button
-                        onClick={() => {
-                          if (confirm('Bu videonu silmək istəyirsiniz?')) {
+                        onClick={async () => {
+                          const ok = await confirmDialog({
+                            title: 'Videonu Sil',
+                            description: 'Bu videonu silmək istəyirsiniz?',
+                          });
+                          if (ok) {
                             deleteVideo(vid.id).catch((error) => {
-                              alert(error instanceof Error ? error.message : 'Video silinərkən xəta baş verdi.');
+                              notifyDialog({
+                                title: 'Xəta',
+                                description: error instanceof Error ? error.message : 'Video silinərkən xəta baş verdi.',
+                              });
                             });
                           }
                         }}
@@ -1170,10 +1230,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                       </button>
 
                       <button
-                        onClick={() => {
-                          if (confirm('Bu avadanlığı silmək istəyirsiniz?')) {
+                        onClick={async () => {
+                          const ok = await confirmDialog({
+                            title: 'Avadanlığı Sil',
+                            description: 'Bu avadanlığı silmək istəyirsiniz?',
+                          });
+                          if (ok) {
                             deleteEquipment(item.id).catch((error) => {
-                              alert(error instanceof Error ? error.message : 'Avadanlıq silinərkən xəta baş verdi.');
+                              notifyDialog({
+                                title: 'Xəta',
+                                description: error instanceof Error ? error.message : 'Avadanlıq silinərkən xəta baş verdi.',
+                              });
                             });
                           }
                         }}
@@ -1303,10 +1370,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
                         {/* Delete */}
                         <button
-                          onClick={() => {
-                            if (confirm(`"${pkg.name}" paketini silmək istədiyinizdən əminsiniz?`)) {
+                          onClick={async () => {
+                            const ok = await confirmDialog({
+                              title: 'Paketi Sil',
+                              description: `"${pkg.name}" paketini silmək istədiyinizdən əminsiniz?`,
+                            });
+                            if (ok) {
                               deletePackage(pkg.id).catch((error) => {
-                                alert(error instanceof Error ? error.message : 'Paket silinərkən xəta baş verdi.');
+                                notifyDialog({
+                                  title: 'Xəta',
+                                  description: error instanceof Error ? error.message : 'Paket silinərkən xəta baş verdi.',
+                                });
                               });
                             }
                           }}
@@ -2147,6 +2221,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
           </div>
         )}
       </AnimatePresence>
+
+      {confirmModal}
     </div>
   );
 };
