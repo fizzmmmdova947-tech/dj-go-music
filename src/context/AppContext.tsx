@@ -12,6 +12,8 @@ import {
   UpdateVideoPayload,
   CreateEquipmentPayload,
   UpdateEquipmentPayload,
+  CreatePackagePayload,
+  UpdatePackagePayload,
 } from '../types';
 import { bookingService } from '../services/booking.service';
 import { galleryService } from '../services/gallery.service';
@@ -48,6 +50,9 @@ interface AppContextType {
   addEquipment: (equipment: CreateEquipmentPayload) => Promise<void>;
   updateEquipment: (id: string, equipment: UpdateEquipmentPayload) => Promise<void>;
   deleteEquipment: (id: string) => Promise<void>;
+  addPackage: (pkg: CreatePackagePayload) => Promise<void>;
+  updatePackage: (id: string, pkg: UpdatePackagePayload) => Promise<void>;
+  deletePackage: (id: string) => Promise<void>;
   refetchBookings: () => Promise<void>;
   refetchPhotos: () => Promise<void>;
   refetchVideos: () => Promise<void>;
@@ -338,6 +343,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const addPackage = async (packageData: CreatePackagePayload) => {
+    setPackagesError(null);
+    try {
+      const newPackage = await packageService.createPackage(packageData);
+      setPackages((prev) => [...prev, newPackage]);
+    } catch (error) {
+      const message = extractErrorMessage(error, 'Paket əlavə edilərkən xəta baş verdi.');
+      setPackagesError(message);
+      throw new Error(message);
+    }
+  };
+
+  const updatePackage = async (id: string, packageData: UpdatePackagePayload) => {
+    setPackagesError(null);
+    try {
+      const updated = await packageService.updatePackage(id, packageData);
+      setPackages((prev) => prev.map((item) => (item.id === id ? updated : item)));
+    } catch (error) {
+      const message = extractErrorMessage(error, 'Paket yenilənərkən xəta baş verdi.');
+      setPackagesError(message);
+      throw new Error(message);
+    }
+  };
+
+  const deletePackage = async (id: string) => {
+    setPackagesError(null);
+    try {
+      await packageService.deletePackage(id);
+      setPackages((prev) => prev.filter((item) => item.id !== id));
+    } catch (error) {
+      const message = extractErrorMessage(error, 'Paket silinərkən xəta baş verdi.');
+      setPackagesError(message);
+      throw new Error(message);
+    }
+  };
+
   const loginAdmin = (pin: string) => {
     if (pin === 'admin' || pin === 'admin123' || pin === '1234') {
       setIsAdminLoggedIn(true);
@@ -358,6 +399,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     refetchPhotos();
     refetchVideos();
     refetchEquipment();
+    refetchPackages();
   };
 
   return (
@@ -391,6 +433,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addEquipment,
         updateEquipment,
         deleteEquipment,
+        addPackage,
+        updatePackage,
+        deletePackage,
         refetchBookings,
         refetchPhotos,
         refetchVideos,
