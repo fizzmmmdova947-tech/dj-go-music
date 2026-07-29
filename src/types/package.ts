@@ -10,6 +10,7 @@ export interface PackageItem {
   gifts?: string[];
   notIncluded?: string[];
   idealFor: string;
+  sortOrder?: number;
 }
 
 export type CreatePackagePayload = Omit<PackageItem, 'id'>;

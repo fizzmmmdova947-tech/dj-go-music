@@ -8,10 +8,8 @@ import {
 } from '../types';
 
 // Packages are now backed by the Laravel API (Package model, seeded from the
-// same data that used to live only in PACKAGES_DATA). Editing happens via the
-// Filament admin panel directly against the model, so only index/show exist
-// on the backend — createPackage/updatePackage/deletePackage below have no
-// matching route yet and are prepared for if that changes later.
+// same data that used to live only in PACKAGES_DATA). Managed from the React
+// admin panel's Paketlər tab via the CRUD endpoints below.
 
 const BASE_PATH = '/v1/packages';
 
