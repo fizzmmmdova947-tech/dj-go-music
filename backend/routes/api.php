@@ -39,8 +39,9 @@ Route::prefix('v1')->group(function () {
     Route::put('equipment/{equipment}', [EquipmentController::class, 'update']);
     Route::delete('equipment/{equipment}', [EquipmentController::class, 'destroy']);
 
-    // Read-only: packages are managed from the Filament admin panel, not
-    // through this public API, so only index/show are exposed here.
     Route::get('packages', [PackageController::class, 'index']);
+    Route::post('packages', [PackageController::class, 'store']);
     Route::get('packages/{package}', [PackageController::class, 'show']);
+    Route::patch('packages/{package}', [PackageController::class, 'update']);
+    Route::delete('packages/{package}', [PackageController::class, 'destroy']);
 });

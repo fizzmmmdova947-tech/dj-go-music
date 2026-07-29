@@ -30,6 +30,7 @@ class PackageResource extends JsonResource
             'gifts' => $this->gifts,
             'notIncluded' => $this->not_included,
             'idealFor' => $this->ideal_for,
+            'sortOrder' => $this->sort_order,
         ];
     }
 }
