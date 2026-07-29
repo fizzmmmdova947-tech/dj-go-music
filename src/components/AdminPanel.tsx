@@ -27,11 +27,23 @@ import {
   SlidersHorizontal,
   FileText,
   Pencil,
-  Cpu
+  Cpu,
+  Package as PackageIcon,
+  Star,
+  ArrowUp,
+  ArrowDown
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
-import { BookingRequest, PhotoPortfolioItem, VideoPortfolioItem, EquipmentItem, BookingFormData } from '../types';
+import {
+  BookingRequest,
+  PhotoPortfolioItem,
+  VideoPortfolioItem,
+  EquipmentItem,
+  BookingFormData,
+  PackageItem,
+} from '../types';
 import { PACKAGES_DATA, CONTACT_INFO } from '../data/mockData';
+import { useConfirmDialog } from '../hooks/useConfirmDialog';
 
 interface AdminPanelProps {
   onClose: () => void;
@@ -60,6 +72,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     equipment,
     equipmentLoading,
     equipmentError,
+    packages,
+    packagesLoading,
+    packagesError,
     isAdminLoggedIn,
     addBooking,
     updateBookingStatus,
@@ -73,17 +88,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     addEquipment,
     updateEquipment,
     deleteEquipment,
+    addPackage,
+    updatePackage,
+    deletePackage,
     loginAdmin,
     logoutAdmin,
     resetAllData,
   } = useAppContext();
+
+  // Custom confirm()/alert() replacement — see src/hooks/useConfirmDialog.tsx
+  const { confirmDialog, notifyDialog, dialog: confirmModal } = useConfirmDialog();
 
   // Login PIN state
   const [pinInput, setPinInput] = useState('');
   const [loginError, setLoginError] = useState('');
 
   // Tab State
-  const [activeTab, setActiveTab] = useState<'bookings' | 'photos' | 'videos' | 'equipment'>('bookings');
+  const [activeTab, setActiveTab] = useState<'bookings' | 'photos' | 'videos' | 'equipment' | 'packages'>('bookings');
+
+  // Same category set as the public Packages section (src/components/Packages.tsx)
+  // so packages created here stay filterable on the live site.
+  const PACKAGE_CATEGORIES = ['Toy Disco', 'Nişan', 'Xına', 'Ad Günü / Məzun', 'Açıq Hava / Bağ Evi'];
 
   // Search & Filter
   const [bookingSearch, setBookingSearch] = useState('');
@@ -94,6 +119,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const [showAddPhotoModal, setShowAddPhotoModal] = useState(false);
   const [showAddVideoModal, setShowAddVideoModal] = useState(false);
   const [showAddEquipmentModal, setShowAddEquipmentModal] = useState(false);
+  const [showAddPackageModal, setShowAddPackageModal] = useState(false);
 
   // Edit Photo/Video state
   const [editingPhoto, setEditingPhoto] = useState<PhotoPortfolioItem | null>(null);
@@ -110,6 +136,39 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     name: string;
     imageFile: File | null;
   }>({ name: '', imageFile: null });
+
+  // Package form shape shared by Add & Edit modals. Array fields (features/
+  // gifts/notIncluded) are edited as one-item-per-line text and split/joined
+  // on submit/open rather than building a dynamic list-of-inputs UI.
+  interface PackageFormState {
+    name: string;
+    subtitle: string;
+    category: string;
+    startingPrice: string;
+    durationHours: string;
+    popular: boolean;
+    idealFor: string;
+    featuresText: string;
+    giftsText: string;
+    notIncludedText: string;
+  }
+
+  const emptyPackageForm: PackageFormState = {
+    name: '',
+    subtitle: '',
+    category: PACKAGE_CATEGORIES[0],
+    startingPrice: '',
+    durationHours: '',
+    popular: false,
+    idealFor: '',
+    featuresText: '',
+    giftsText: '',
+    notIncludedText: '',
+  };
+
+  const [newPackage, setNewPackage] = useState<PackageFormState>(emptyPackageForm);
+  const [editingPackage, setEditingPackage] = useState<PackageItem | null>(null);
+  const [editPackageForm, setEditPackageForm] = useState<PackageFormState>(emptyPackageForm);
 
   // New Booking Form State
   const [newBookingData, setNewBookingData] = useState<BookingFormData>({
@@ -211,7 +270,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         message: '',
       });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Bron əlavə edilərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Bron əlavə edilərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -227,7 +289,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       setShowAddPhotoModal(false);
       setNewPhoto({ imageUrl: '', imageFile: null });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Şəkil əlavə edilərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Şəkil əlavə edilərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -248,7 +313,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       });
       setEditingPhoto(null);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Şəkil yenilənərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Şəkil yenilənərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -279,7 +347,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         thumbnailFile: null,
       });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Video əlavə edilərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Video əlavə edilərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -303,7 +374,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       });
       setEditingVideo(null);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Video yenilənərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Video yenilənərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -322,7 +396,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       setShowAddEquipmentModal(false);
       setNewEquipment({ name: '', imageUrl: '', imageFile: null });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Avadanlıq əlavə edilərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Avadanlıq əlavə edilərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -346,7 +423,118 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       });
       setEditingEquipment(null);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Avadanlıq yenilənərkən xəta baş verdi.');
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Avadanlıq yenilənərkən xəta baş verdi.',
+      });
+    }
+  };
+
+  // Package array fields (features/gifts/notIncluded) round-trip through
+  // plain textareas as one entry per line.
+  const linesToArray = (text: string): string[] =>
+    text
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+  const arrayToLines = (items?: string[]): string => (items ?? []).join('\n');
+
+  const packageFormToPayload = (form: PackageFormState) => ({
+    name: form.name,
+    subtitle: form.subtitle,
+    category: form.category || undefined,
+    startingPrice: Number(form.startingPrice),
+    durationHours: form.durationHours ? Number(form.durationHours) : undefined,
+    popular: form.popular,
+    idealFor: form.idealFor,
+    features: linesToArray(form.featuresText),
+    gifts: form.giftsText ? linesToArray(form.giftsText) : undefined,
+    notIncluded: form.notIncludedText ? linesToArray(form.notIncludedText) : undefined,
+  });
+
+  // Handle Add Package
+  const handleAddPackageSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPackage.name || !newPackage.subtitle || !newPackage.startingPrice || !newPackage.idealFor) return;
+    if (linesToArray(newPackage.featuresText).length === 0) return;
+
+    try {
+      await addPackage(packageFormToPayload(newPackage));
+      setShowAddPackageModal(false);
+      setNewPackage(emptyPackageForm);
+    } catch (error) {
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Paket əlavə edilərkən xəta baş verdi.',
+      });
+    }
+  };
+
+  // Handle Edit Package
+  const openEditPackage = (pkg: PackageItem) => {
+    setEditingPackage(pkg);
+    setEditPackageForm({
+      name: pkg.name,
+      subtitle: pkg.subtitle,
+      category: pkg.category || PACKAGE_CATEGORIES[0],
+      startingPrice: String(pkg.startingPrice),
+      durationHours: pkg.durationHours ? String(pkg.durationHours) : '',
+      popular: !!pkg.popular,
+      idealFor: pkg.idealFor,
+      featuresText: arrayToLines(pkg.features),
+      giftsText: arrayToLines(pkg.gifts),
+      notIncludedText: arrayToLines(pkg.notIncluded),
+    });
+  };
+
+  const handleEditPackageSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPackage) return;
+
+    try {
+      await updatePackage(editingPackage.id, packageFormToPayload(editPackageForm));
+      setEditingPackage(null);
+    } catch (error) {
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Paket yenilənərkən xəta baş verdi.',
+      });
+    }
+  };
+
+  // Packages are rendered sorted by sortOrder so the move up/down controls
+  // operate on the same order the admin sees; sortOrder swap payloads are
+  // sent as two separate updates rather than a dedicated reorder endpoint.
+  const sortedPackages = [...packages].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+  const movePackage = async (pkg: PackageItem, direction: 'up' | 'down') => {
+    const index = sortedPackages.findIndex((p) => p.id === pkg.id);
+    const swapIndex = direction === 'up' ? index - 1 : index + 1;
+    if (swapIndex < 0 || swapIndex >= sortedPackages.length) return;
+
+    const neighbor = sortedPackages[swapIndex];
+    try {
+      await Promise.all([
+        updatePackage(pkg.id, { sortOrder: neighbor.sortOrder ?? 0 }),
+        updatePackage(neighbor.id, { sortOrder: pkg.sortOrder ?? 0 }),
+      ]);
+    } catch (error) {
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Sıra dəyişdirilərkən xəta baş verdi.',
+      });
+    }
+  };
+
+  const togglePackagePopular = async (pkg: PackageItem) => {
+    try {
+      await updatePackage(pkg.id, { popular: !pkg.popular });
+    } catch (error) {
+      notifyDialog({
+        title: 'Xəta',
+        description: error instanceof Error ? error.message : 'Paket yenilənərkən xəta baş verdi.',
+      });
     }
   };
 
@@ -577,6 +765,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
               <Cpu className="w-4 h-4" />
               <span>Avadanlıq ({equipment.length})</span>
             </button>
+
+            <button
+              onClick={() => setActiveTab('packages')}
+              className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest flex items-center gap-2 transition-all ${
+                activeTab === 'packages'
+                  ? 'bg-amber-400 text-black shadow-[0_0_20px_rgba(251,191,36,0.4)]'
+                  : 'bg-white/5 border border-white/10 text-gray-300 hover:text-white'
+              }`}
+            >
+              <PackageIcon className="w-4 h-4" />
+              <span>Paketlər ({packages.length})</span>
+            </button>
           </div>
 
           {/* Action button based on active tab */}
@@ -618,6 +818,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
               >
                 <Plus className="w-4 h-4" />
                 <span>Yeni Avadanlıq Əlavə Et</span>
+              </button>
+            )}
+
+            {activeTab === 'packages' && (
+              <button
+                onClick={() => setShowAddPackageModal(true)}
+                className="px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 transition-all shadow-[0_0_20px_rgba(251,191,36,0.4)]"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Yeni Paket Əlavə Et</span>
               </button>
             )}
           </div>
@@ -772,9 +982,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                               onChange={(e) =>
                                 updateBookingStatus(b.id, e.target.value as BookingRequest['status']).catch(
                                   (error) => {
-                                    alert(
-                                      error instanceof Error ? error.message : 'Bron statusu yenilənərkən xəta baş verdi.'
-                                    );
+                                    notifyDialog({
+                                      title: 'Xəta',
+                                      description:
+                                        error instanceof Error ? error.message : 'Bron statusu yenilənərkən xəta baş verdi.',
+                                    });
                                   }
                                 )
                               }
@@ -809,10 +1021,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
                           {/* Delete Button */}
                           <button
-                            onClick={() => {
-                              if (confirm(`${b.name} müraciətini silmək istədiyinizdən əminsiniz?`)) {
+                            onClick={async () => {
+                              const ok = await confirmDialog({
+                                title: 'Müraciəti Sil',
+                                description: `${b.name} müraciətini silmək istədiyinizdən əminsiniz?`,
+                              });
+                              if (ok) {
                                 deleteBooking(b.id).catch((error) => {
-                                  alert(error instanceof Error ? error.message : 'Bron silinərkən xəta baş verdi.');
+                                  notifyDialog({
+                                    title: 'Xəta',
+                                    description: error instanceof Error ? error.message : 'Bron silinərkən xəta baş verdi.',
+                                  });
                                 });
                               }
                             }}
@@ -872,10 +1091,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                       </button>
 
                       <button
-                        onClick={() => {
-                          if (confirm('Bu şəkili silmək istəyirsiniz?')) {
+                        onClick={async () => {
+                          const ok = await confirmDialog({
+                            title: 'Şəkli Sil',
+                            description: 'Bu şəkili silmək istəyirsiniz?',
+                          });
+                          if (ok) {
                             deletePhoto(photo.id).catch((error) => {
-                              alert(error instanceof Error ? error.message : 'Şəkil silinərkən xəta baş verdi.');
+                              notifyDialog({
+                                title: 'Xəta',
+                                description: error instanceof Error ? error.message : 'Şəkil silinərkən xəta baş verdi.',
+                              });
                             });
                           }
                         }}
@@ -933,10 +1159,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                       </button>
 
                       <button
-                        onClick={() => {
-                          if (confirm('Bu videonu silmək istəyirsiniz?')) {
+                        onClick={async () => {
+                          const ok = await confirmDialog({
+                            title: 'Videonu Sil',
+                            description: 'Bu videonu silmək istəyirsiniz?',
+                          });
+                          if (ok) {
                             deleteVideo(vid.id).catch((error) => {
-                              alert(error instanceof Error ? error.message : 'Video silinərkən xəta baş verdi.');
+                              notifyDialog({
+                                title: 'Xəta',
+                                description: error instanceof Error ? error.message : 'Video silinərkən xəta baş verdi.',
+                              });
                             });
                           }
                         }}
@@ -997,10 +1230,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                       </button>
 
                       <button
-                        onClick={() => {
-                          if (confirm('Bu avadanlığı silmək istəyirsiniz?')) {
+                        onClick={async () => {
+                          const ok = await confirmDialog({
+                            title: 'Avadanlığı Sil',
+                            description: 'Bu avadanlığı silmək istəyirsiniz?',
+                          });
+                          if (ok) {
                             deleteEquipment(item.id).catch((error) => {
-                              alert(error instanceof Error ? error.message : 'Avadanlıq silinərkən xəta baş verdi.');
+                              notifyDialog({
+                                title: 'Xəta',
+                                description: error instanceof Error ? error.message : 'Avadanlıq silinərkən xəta baş verdi.',
+                              });
                             });
                           }
                         }}
@@ -1012,6 +1252,145 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     </div>
 
                     <p className="text-xs font-bold text-white mt-2 px-1 truncate">{item.name}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 5: PACKAGES MANAGEMENT */}
+        {activeTab === 'packages' && (
+          <div>
+            {packagesLoading ? (
+              <div className="glass-panel p-12 text-center rounded-3xl border border-white/10 text-gray-400">
+                <RefreshCw className="w-12 h-12 mx-auto mb-3 text-gray-600 animate-spin" />
+                <p className="font-bold text-sm">Paketlər yüklənir...</p>
+              </div>
+            ) : packagesError ? (
+              <div className="glass-panel p-12 text-center rounded-3xl border border-red-500/30 text-red-300">
+                <XCircle className="w-12 h-12 mx-auto mb-3 text-red-400" />
+                <p className="font-bold text-sm">{packagesError}</p>
+              </div>
+            ) : sortedPackages.length === 0 ? (
+              <div className="glass-panel p-12 text-center rounded-3xl border border-white/10 text-gray-400">
+                <PackageIcon className="w-12 h-12 mx-auto mb-3 text-gray-600" />
+                <p className="font-bold text-sm">Hələ heç bir paket əlavə edilməyib.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {sortedPackages.map((pkg, idx) => (
+                  <div
+                    key={pkg.id}
+                    className="glass-panel p-6 rounded-2xl border border-white/10 hover:border-white/20 transition-all relative overflow-hidden"
+                  >
+                    <div className={`absolute top-0 left-0 right-0 h-1 ${pkg.popular ? 'bg-amber-400' : 'bg-white/10'}`} />
+
+                    <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                      <div className="space-y-2 flex-1">
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <h3 className="text-lg font-black text-white">{pkg.name}</h3>
+                          {pkg.category && (
+                            <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white/5 border border-white/10 text-amber-300">
+                              {pkg.category}
+                            </span>
+                          )}
+                          {pkg.popular && (
+                            <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center gap-1.5">
+                              <Star className="w-3 h-3 fill-amber-300" />
+                              <span>Populyar</span>
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-xs text-gray-400">{pkg.subtitle}</p>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-1.5 gap-x-6 text-xs text-gray-300 pt-1">
+                          <div className="flex items-center gap-2">
+                            <span>Qiymət: <strong className="text-white">{pkg.startingPrice} AZN</strong></span>
+                          </div>
+                          {pkg.durationHours !== undefined && pkg.durationHours !== null && (
+                            <div className="flex items-center gap-2">
+                              <span>Müddət: <strong className="text-white">{pkg.durationHours} saat</strong></span>
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2">
+                            <span>Xüsusiyyətlər: <strong className="text-white">{pkg.features.length}</strong></span>
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-gray-400 pt-1">
+                          <strong className="text-gray-300">İdeal Üçün:</strong> {pkg.idealFor}
+                        </p>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-2 w-full lg:w-auto border-t lg:border-t-0 border-white/10 pt-4 lg:pt-0">
+                        {/* Reorder */}
+                        <div className="flex flex-col gap-1">
+                          <button
+                            onClick={() => movePackage(pkg, 'up')}
+                            disabled={idx === 0}
+                            className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            title="Yuxarı Daşı"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => movePackage(pkg, 'down')}
+                            disabled={idx === sortedPackages.length - 1}
+                            className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            title="Aşağı Daşı"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        {/* Popular Toggle */}
+                        <button
+                          onClick={() => togglePackagePopular(pkg)}
+                          className={`p-2.5 rounded-xl border transition-colors flex items-center justify-center ${
+                            pkg.popular
+                              ? 'bg-amber-400/20 border-amber-400/40 text-amber-300 hover:bg-amber-400/30'
+                              : 'bg-white/5 border-white/10 text-gray-400 hover:text-amber-300'
+                          }`}
+                          title={pkg.popular ? 'Populyar Statusunu Ləğv Et' : 'Populyar Kimi Qeyd Et'}
+                        >
+                          <Star className={`w-4 h-4 ${pkg.popular ? 'fill-amber-300' : ''}`} />
+                        </button>
+
+                        {/* Edit */}
+                        <button
+                          onClick={() => openEditPackage(pkg)}
+                          className="p-2.5 rounded-xl bg-[#00f0ff]/10 hover:bg-[#00f0ff]/20 border border-[#00f0ff]/30 text-[#00f0ff] transition-colors flex items-center justify-center"
+                          title="Paketi Redaktə Et"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+
+                        {/* Delete */}
+                        <button
+                          onClick={async () => {
+                            const ok = await confirmDialog({
+                              title: 'Paketi Sil',
+                              description: `"${pkg.name}" paketini silmək istədiyinizdən əminsiniz?`,
+                            });
+                            if (ok) {
+                              deletePackage(pkg.id).catch((error) => {
+                                notifyDialog({
+                                  title: 'Xəta',
+                                  description: error instanceof Error ? error.message : 'Paket silinərkən xəta baş verdi.',
+                                });
+                              });
+                            }
+                          }}
+                          className="p-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 transition-colors flex items-center justify-center"
+                          title="Paketi Sil"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1549,6 +1928,301 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
           </div>
         )}
       </AnimatePresence>
+
+      {/* MODAL: ADD PACKAGE */}
+      <AnimatePresence>
+        {showAddPackageModal && (
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="glass-panel p-6 sm:p-8 rounded-3xl border border-white/20 max-w-lg w-full max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-black text-white uppercase">Yeni Paket Əlavə Et</h3>
+                <button onClick={() => setShowAddPackageModal(false)} className="p-2 text-gray-400 hover:text-white">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleAddPackageSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Paket Adı *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="məsələn: 🥇 Premium Paket"
+                    value={newPackage.name}
+                    onChange={(e) => setNewPackage({ ...newPackage, name: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Alt Başlıq *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="məsələn: Peşəkar DJ & İşıq Şousu"
+                    value={newPackage.subtitle}
+                    onChange={(e) => setNewPackage({ ...newPackage, subtitle: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Kateqoriya</label>
+                    <select
+                      value={newPackage.category}
+                      onChange={(e) => setNewPackage({ ...newPackage, category: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none"
+                    >
+                      {PACKAGE_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat} className="bg-[#090a10]">{cat}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Başlanğıc Qiymət (AZN) *</label>
+                    <input
+                      type="number"
+                      required
+                      min={0}
+                      value={newPackage.startingPrice}
+                      onChange={(e) => setNewPackage({ ...newPackage, startingPrice: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Müddət (saat)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={newPackage.durationHours}
+                      onChange={(e) => setNewPackage({ ...newPackage, durationHours: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <label className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-gray-300 cursor-pointer w-full">
+                      <input
+                        type="checkbox"
+                        checked={newPackage.popular}
+                        onChange={(e) => setNewPackage({ ...newPackage, popular: e.target.checked })}
+                        className="accent-amber-400"
+                      />
+                      <span>Populyar Paket Kimi Qeyd Et</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-300 mb-1">İdeal Olduğu Tədbir *</label>
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="məsələn: Toy Ziyafətləri və Böyük Məclislər"
+                    value={newPackage.idealFor}
+                    onChange={(e) => setNewPackage({ ...newPackage, idealFor: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Xüsusiyyətlər (hər sətirdə bir) *</label>
+                  <textarea
+                    required
+                    rows={4}
+                    placeholder={'Peşəkar DJ xidməti\nSəs və işıq sistemi\n...'}
+                    value={newPackage.featuresText}
+                    onChange={(e) => setNewPackage({ ...newPackage, featuresText: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Hədiyyələr (hər sətirdə bir)</label>
+                  <textarea
+                    rows={2}
+                    placeholder={'Pul atan tapançası\nXüsusi eynəklər'}
+                    value={newPackage.giftsText}
+                    onChange={(e) => setNewPackage({ ...newPackage, giftsText: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Daxil Olmayanlar (hər sətirdə bir)</label>
+                  <textarea
+                    rows={2}
+                    value={newPackage.notIncludedText}
+                    onChange={(e) => setNewPackage({ ...newPackage, notIncludedText: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs uppercase tracking-wider transition-all"
+                >
+                  PAKETİ ƏLAVƏ ET
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* MODAL: EDIT PACKAGE */}
+      <AnimatePresence>
+        {editingPackage && (
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="glass-panel p-6 sm:p-8 rounded-3xl border border-white/20 max-w-lg w-full max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-black text-white uppercase">Paketi Redaktə Et</h3>
+                <button onClick={() => setEditingPackage(null)} className="p-2 text-gray-400 hover:text-white">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleEditPackageSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Paket Adı *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editPackageForm.name}
+                    onChange={(e) => setEditPackageForm({ ...editPackageForm, name: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Alt Başlıq *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editPackageForm.subtitle}
+                    onChange={(e) => setEditPackageForm({ ...editPackageForm, subtitle: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Kateqoriya</label>
+                    <select
+                      value={editPackageForm.category}
+                      onChange={(e) => setEditPackageForm({ ...editPackageForm, category: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none"
+                    >
+                      {PACKAGE_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat} className="bg-[#090a10]">{cat}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Başlanğıc Qiymət (AZN) *</label>
+                    <input
+                      type="number"
+                      required
+                      min={0}
+                      value={editPackageForm.startingPrice}
+                      onChange={(e) => setEditPackageForm({ ...editPackageForm, startingPrice: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Müddət (saat)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editPackageForm.durationHours}
+                      onChange={(e) => setEditPackageForm({ ...editPackageForm, durationHours: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <label className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-gray-300 cursor-pointer w-full">
+                      <input
+                        type="checkbox"
+                        checked={editPackageForm.popular}
+                        onChange={(e) => setEditPackageForm({ ...editPackageForm, popular: e.target.checked })}
+                        className="accent-amber-400"
+                      />
+                      <span>Populyar Paket Kimi Qeyd Et</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-300 mb-1">İdeal Olduğu Tədbir *</label>
+                  <textarea
+                    required
+                    rows={2}
+                    value={editPackageForm.idealFor}
+                    onChange={(e) => setEditPackageForm({ ...editPackageForm, idealFor: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Xüsusiyyətlər (hər sətirdə bir) *</label>
+                  <textarea
+                    required
+                    rows={4}
+                    value={editPackageForm.featuresText}
+                    onChange={(e) => setEditPackageForm({ ...editPackageForm, featuresText: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Hədiyyələr (hər sətirdə bir)</label>
+                  <textarea
+                    rows={2}
+                    value={editPackageForm.giftsText}
+                    onChange={(e) => setEditPackageForm({ ...editPackageForm, giftsText: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-300 mb-1">Daxil Olmayanlar (hər sətirdə bir)</label>
+                  <textarea
+                    rows={2}
+                    value={editPackageForm.notIncludedText}
+                    onChange={(e) => setEditPackageForm({ ...editPackageForm, notIncludedText: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs uppercase tracking-wider transition-all"
+                >
+                  DƏYİŞİKLİKLƏRİ YADDA SAXLA
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {confirmModal}
     </div>
   );
 };

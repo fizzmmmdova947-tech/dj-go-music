@@ -5,17 +5,21 @@ import {
   PhotoPortfolioItem,
   VideoPortfolioItem,
   EquipmentItem,
+  PackageItem,
   CreatePhotoPayload,
   UpdatePhotoPayload,
   CreateVideoPayload,
   UpdateVideoPayload,
   CreateEquipmentPayload,
   UpdateEquipmentPayload,
+  CreatePackagePayload,
+  UpdatePackagePayload,
 } from '../types';
 import { bookingService } from '../services/booking.service';
 import { galleryService } from '../services/gallery.service';
 import { portfolioService } from '../services/portfolio.service';
 import { equipmentService } from '../services/equipment.service';
+import { packageService } from '../services/package.service';
 
 interface AppContextType {
   bookings: BookingRequest[];
@@ -30,6 +34,9 @@ interface AppContextType {
   equipment: EquipmentItem[];
   equipmentLoading: boolean;
   equipmentError: string | null;
+  packages: PackageItem[];
+  packagesLoading: boolean;
+  packagesError: string | null;
   isAdminLoggedIn: boolean;
   addBooking: (formData: BookingFormData) => Promise<void>;
   updateBookingStatus: (id: string, status: BookingRequest['status'], notes?: string) => Promise<void>;
@@ -43,10 +50,14 @@ interface AppContextType {
   addEquipment: (equipment: CreateEquipmentPayload) => Promise<void>;
   updateEquipment: (id: string, equipment: UpdateEquipmentPayload) => Promise<void>;
   deleteEquipment: (id: string) => Promise<void>;
+  addPackage: (pkg: CreatePackagePayload) => Promise<void>;
+  updatePackage: (id: string, pkg: UpdatePackagePayload) => Promise<void>;
+  deletePackage: (id: string) => Promise<void>;
   refetchBookings: () => Promise<void>;
   refetchPhotos: () => Promise<void>;
   refetchVideos: () => Promise<void>;
   refetchEquipment: () => Promise<void>;
+  refetchPackages: () => Promise<void>;
   loginAdmin: (pin: string) => boolean;
   logoutAdmin: () => void;
   resetAllData: () => void;
@@ -83,6 +94,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [equipment, setEquipment] = useState<EquipmentItem[]>([]);
   const [equipmentLoading, setEquipmentLoading] = useState<boolean>(true);
   const [equipmentError, setEquipmentError] = useState<string | null>(null);
+
+  // Packages default to an empty array (not PACKAGES_DATA) so Packages.tsx
+  // can tell "not loaded yet / failed" apart from "loaded, use this" and
+  // fall back to the bundled static data itself.
+  const [packages, setPackages] = useState<PackageItem[]>([]);
+  const [packagesLoading, setPackagesLoading] = useState<boolean>(true);
+  const [packagesError, setPackagesError] = useState<string | null>(null);
 
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => {
     return localStorage.getItem('dj_admin_auth') === 'true';
@@ -140,6 +158,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  const refetchPackages = useCallback(async () => {
+    setPackagesLoading(true);
+    setPackagesError(null);
+    try {
+      const data = await packageService.getPackages();
+      setPackages(data);
+    } catch (error) {
+      // Packages.tsx falls back to PACKAGES_DATA whenever `packages` is
+      // empty, so this error is surfaced here for future admin-facing UI
+      // but never blocks or blanks out the live section.
+      setPackagesError(extractErrorMessage(error, 'Paketlər yüklənərkən xəta baş verdi.'));
+    } finally {
+      setPackagesLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     refetchBookings();
   }, [refetchBookings]);
@@ -155,6 +189,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     refetchEquipment();
   }, [refetchEquipment]);
+
+  useEffect(() => {
+    refetchPackages();
+  }, [refetchPackages]);
 
   useEffect(() => {
     localStorage.setItem('dj_admin_auth', isAdminLoggedIn ? 'true' : 'false');
@@ -305,6 +343,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const addPackage = async (packageData: CreatePackagePayload) => {
+    setPackagesError(null);
+    try {
+      const newPackage = await packageService.createPackage(packageData);
+      setPackages((prev) => [...prev, newPackage]);
+    } catch (error) {
+      const message = extractErrorMessage(error, 'Paket əlavə edilərkən xəta baş verdi.');
+      setPackagesError(message);
+      throw new Error(message);
+    }
+  };
+
+  const updatePackage = async (id: string, packageData: UpdatePackagePayload) => {
+    setPackagesError(null);
+    try {
+      const updated = await packageService.updatePackage(id, packageData);
+      setPackages((prev) => prev.map((item) => (item.id === id ? updated : item)));
+    } catch (error) {
+      const message = extractErrorMessage(error, 'Paket yenilənərkən xəta baş verdi.');
+      setPackagesError(message);
+      throw new Error(message);
+    }
+  };
+
+  const deletePackage = async (id: string) => {
+    setPackagesError(null);
+    try {
+      await packageService.deletePackage(id);
+      setPackages((prev) => prev.filter((item) => item.id !== id));
+    } catch (error) {
+      const message = extractErrorMessage(error, 'Paket silinərkən xəta baş verdi.');
+      setPackagesError(message);
+      throw new Error(message);
+    }
+  };
+
   const loginAdmin = (pin: string) => {
     if (pin === 'admin' || pin === 'admin123' || pin === '1234') {
       setIsAdminLoggedIn(true);
@@ -325,6 +399,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     refetchPhotos();
     refetchVideos();
     refetchEquipment();
+    refetchPackages();
   };
 
   return (
@@ -342,6 +417,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         equipment,
         equipmentLoading,
         equipmentError,
+        packages,
+        packagesLoading,
+        packagesError,
         isAdminLoggedIn,
         addBooking,
         updateBookingStatus,
@@ -355,10 +433,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addEquipment,
         updateEquipment,
         deleteEquipment,
+        addPackage,
+        updatePackage,
+        deletePackage,
         refetchBookings,
         refetchPhotos,
         refetchVideos,
         refetchEquipment,
+        refetchPackages,
         loginAdmin,
         logoutAdmin,
         resetAllData,
