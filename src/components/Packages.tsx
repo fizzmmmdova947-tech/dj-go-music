@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, Sparkles, Calendar, Star, MapPin, MessageCircle, Gift } from 'lucide-react';
 import { PACKAGES_DATA, CONTACT_INFO } from '../data/mockData';
+import { useAppContext } from '../context/AppContext';
 
 interface PackagesProps {
   onSelectPackageForBooking: (packageId: string, customText?: string) => void;
@@ -18,10 +19,17 @@ const CATEGORIES = [
 
 export const Packages: React.FC<PackagesProps> = ({ onSelectPackageForBooking }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const { packages } = useAppContext();
+
+  // Use the API-backed data once it has loaded successfully; until then (or
+  // if the request fails, errors, times out, or comes back empty), silently
+  // render the bundled static data so this section never changes visually
+  // or goes blank.
+  const sourcePackages = packages.length > 0 ? packages : PACKAGES_DATA;
 
   const filteredPackages = selectedCategory === 'all'
-    ? PACKAGES_DATA
-    : PACKAGES_DATA.filter((p) => p.category === selectedCategory);
+    ? sourcePackages
+    : sourcePackages.filter((p) => p.category === selectedCategory);
 
   return (
     <section id="packages" className="py-24 relative bg-[#07080c] overflow-hidden">
