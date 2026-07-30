@@ -62,6 +62,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick, onAdminClick }) => 
     }
   };
 
+  const handleMobileNavClick = (href: string) => {
+    setMobileMenuOpen(false);
+    const targetId = href.replace('#', '');
+    const element = document.getElementById(targetId);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
@@ -188,7 +197,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick, onAdminClick }) => 
                   href={link.href}
                   onClick={(e) => {
                     e.preventDefault();
-                    handleNavClick(link.href);
+                    handleMobileNavClick(link.href);
                   }}
                   className="text-base font-semibold text-gray-200 hover:text-[#00f0ff] py-2 border-b border-white/5 flex items-center justify-between"
                 >
