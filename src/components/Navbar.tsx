@@ -65,10 +65,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick, onAdminClick }) => 
   const handleMobileNavClick = (href: string) => {
     setMobileMenuOpen(false);
     const targetId = href.replace('#', '');
-    const element = document.getElementById(targetId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
+    // Wait for the drawer's close animation (see `exit` transition below) to
+    // finish before scrolling, otherwise scrollIntoView fires mid-collapse
+    // and never reaches the target.
+    setTimeout(() => {
+      const element = document.getElementById(targetId);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 300);
   };
 
   return (
